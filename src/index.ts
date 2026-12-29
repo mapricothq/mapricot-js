@@ -244,7 +244,7 @@ export class Mapricot {
   constructor(options: ClientOptions) {
     if (!options?.apiKey) throw new Error("Pass apiKey, a Mapricot key.");
     this.#apiKey = options.apiKey;
-    this.#baseUrl = options.baseUrl ?? "https://api.mapricot.com";
+    this.#baseUrl = (options.baseUrl ?? "https://api.mapricot.com").replace(/\/+$/, "");
     this.#timeout = options.timeout ?? 30_000;
     this.#maxRetries = options.maxRetries ?? 2;
   }
@@ -315,11 +315,11 @@ export class Mapricot {
   }
 
   async #request<T>(method: string, path: string, params: Params, signal?: AbortSignal, body?: object): Promise<T> {
-    const url = new URL(path, this.#baseUrl);
-    for (const [name, value] of Object.entries(params)) {
-      if (value === undefined) continue;
-      url.searchParams.set(name, format(value));
-    }
+    // Built by hand, since URLSearchParams.set throws "not implemented" in React Native before 0.80.
+    const query = Object.entries(params)
+      .flatMap(([name, value]) => (value === undefined ? [] : [`${encodeURIComponent(name)}=${encodeURIComponent(format(value))}`]))
+      .join("&");
+    const url = this.#baseUrl + path + (query ? `?${query}` : "");
     const headers: Record<string, string> = { Authorization: `Bearer ${this.#apiKey}` };
     if (body) headers["Content-Type"] = "application/json";
 
@@ -328,7 +328,7 @@ export class Mapricot {
       // AbortSignal.timeout and AbortSignal.any would do this, but are missing from browsers before 2022 and 2024.
       const controller = new AbortController();
       const cancel = () => controller.abort(abortReason(signal!));
-      const timer = setTimeout(() => controller.abort(new DOMException("The request timed out.", "TimeoutError")), this.#timeout);
+      const timer = setTimeout(() => controller.abort(namedError("The request timed out.", "TimeoutError")), this.#timeout);
       signal?.addEventListener("abort", cancel);
       let error: MapricotError;
       try {
@@ -350,7 +350,13 @@ export class Mapricot {
 }
 
 function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException("The request was cancelled.", "AbortError");
+  return signal.reason ?? namedError("The request was cancelled.", "AbortError");
+}
+
+// React Native before 0.89 has no DOMException.
+function namedError(message: string, name: string): Error {
+  if (typeof DOMException === "function") return new DOMException(message, name);
+  return Object.assign(new Error(message), { name });
 }
 
 function format(value: string | number | string[] | Point): string {

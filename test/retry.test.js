@@ -33,7 +33,7 @@ test("search sends an address in parts in place of q", async (t) => {
   const { seen, server, baseUrl } = await serve([]);
   t.after(() => server.close());
   await new Mapricot({ apiKey: "k", baseUrl }).geocoding.search({ address: "10 Downing Street", postalCode: "SW1A 2AA", country: "GB" });
-  assert.equal(seen[0], "/geocoding/v1/search?address=10+Downing+Street&postalCode=SW1A+2AA&country=GB");
+  assert.equal(seen[0], "/geocoding/v1/search?address=10%20Downing%20Street&postalCode=SW1A%202AA&country=GB");
 });
 
 test("doesn't retry credit_exhausted", async (t) => {
@@ -64,4 +64,11 @@ test("reverse, nearby, and isochrone take one object", async (t) => {
     "/routing/v1/isochrone",
     { location: { lat: 1, lon: 2 }, minutes: [5], mode: "walk" },
   ]);
+});
+
+test("baseUrl keeps its path, such as your own backend's prefix", async (t) => {
+  const { seen, server, baseUrl } = await serve([]);
+  t.after(() => server.close());
+  await new Mapricot({ apiKey: "k", baseUrl: `${baseUrl}/mapricot/` }).account();
+  assert.deepEqual(seen, ["/mapricot/account"]);
 });
