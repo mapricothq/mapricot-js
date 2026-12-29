@@ -6,7 +6,7 @@ The official JavaScript client for the [Mapricot API](https://mapricot.com/): ad
 npm install mapricot
 ```
 
-It uses the built-in `fetch`, so it has no dependencies and runs in Node.js 20 and later, Deno (as `npm:mapricot`), Bun, Cloudflare Workers, and browsers as old as Chrome 66, Firefox 57, and Safari 12.1. Types are included.
+It uses the built-in `fetch`, so it has no dependencies and runs in Node.js 20 and later, Deno (as `npm:mapricot`), Bun, Cloudflare Workers, React Native and Expo, and browsers as old as Chrome 66, Firefox 57, and Safari 12.1. Types are included.
 
 ## Quick start
 
@@ -22,6 +22,8 @@ console.log(results[0].label, results[0].lat, results[0].lon);
 ```
 
 In a web page, use a browser key, which works only from the origins you allow, and keep server keys on your server.
+
+A React Native app sends no origin, so a browser key is refused there. Use a server key with only the products the app uses and caps on requests, since anyone who unpacks the app can read it, or point `baseUrl` at your own backend, which adds the key. `baseUrl` keeps its path, so `https://example.com/mapricot` sends a search to `https://example.com/mapricot/geocoding/v1/search`.
 
 ## Methods
 

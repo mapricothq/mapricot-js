@@ -61,3 +61,19 @@ test("a search by parts takes its signal in the same object", async () => {
   const client = new Mapricot({ apiKey: "k", baseUrl: "http://localhost:9" });
   await assert.rejects(client.geocoding.search({ address: "10 Downing Street", signal: AbortSignal.abort() }), { name: "AbortError" });
 });
+
+test("timeout and cancelling work without DOMException, as in React Native before 0.89", async (t) => {
+  const { server, baseUrl } = await serve(() => {});
+  const { DOMException } = globalThis;
+  delete globalThis.DOMException;
+  t.after(() => {
+    globalThis.DOMException = DOMException;
+    server.closeAllConnections();
+    server.close();
+  });
+  const client = new Mapricot({ apiKey: "k", baseUrl, timeout: 50 });
+  await assert.rejects(client.account(), { name: "TimeoutError" });
+  // The abort-controller polyfill that React Native used before 0.87 gives a signal no reason.
+  const signal = { aborted: true, reason: undefined, addEventListener() {}, removeEventListener() {} };
+  await assert.rejects(client.account({ signal }), { name: "AbortError" });
+});
